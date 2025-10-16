@@ -44,8 +44,10 @@ export default function WebGLGallery() {
     const spacing = 3.5
     const imageHeight = 2.5
 
-    const copies = 3
+    // Create more copies for seamless scrolling and ensure proper overlap
+    const copies = 5
     const totalWidth = galleryItems.length * spacing
+    const halfWidth = totalWidth / 2
 
     // Custom shader material with green glow
     const shaderMaterial = new THREE.ShaderMaterial({
@@ -98,6 +100,8 @@ export default function WebGLGallery() {
           gl_FragColor = vec4(color, texColor.a);
         }
       `,
+      transparent: true,
+      opacity: 1.0,
     })
 
     let loadedTextures = 0
@@ -118,10 +122,15 @@ export default function WebGLGallery() {
         })
 
         const mesh = new THREE.Mesh(geometry, material)
-        mesh.position.x = (copy * galleryItems.length + index) * spacing
+        // Position copies to create seamless overlap
+        // Center the copies around 0, with the middle copy at index 2
+        const copyOffset = (copy - 2) * totalWidth
+        mesh.position.x = copyOffset + index * spacing
         mesh.position.y = 0
         mesh.userData = {
           index,
+          copyIndex: copy,
+          basePosition: copyOffset + index * spacing,
           hoverTarget: 0,
           imageUrl: item.imageUrl,
           title: item.title,
@@ -132,14 +141,19 @@ export default function WebGLGallery() {
       })
     }
 
-    // Scroll handling
+    // Scroll handling with momentum
     let scrollX = 0
     let targetScrollX = 0
+    let scrollVelocity = 0
     const scrollSpeed = 0.003
+    const momentum = 0.95
+    const dampening = 0.12
 
     const handleWheel = (event: WheelEvent) => {
       event.preventDefault()
-      targetScrollX += event.deltaY * scrollSpeed
+      const delta = event.deltaY * scrollSpeed
+      targetScrollX += delta
+      scrollVelocity += delta * 0.1 // Add some momentum
     }
 
     window.addEventListener("wheel", handleWheel, { passive: false })
@@ -200,18 +214,30 @@ export default function WebGLGallery() {
         fpsTime = 0
       }
 
-      scrollX += (targetScrollX - scrollX) * 0.1
+      // Smooth scrolling with momentum
+      scrollVelocity *= momentum
+      targetScrollX += scrollVelocity
+      scrollX += (targetScrollX - scrollX) * dampening
 
-      // When we scroll past one full set, wrap back to create seamless loop
-      if (scrollX > totalWidth) {
-        scrollX -= totalWidth
-        targetScrollX -= totalWidth
-      } else if (scrollX < 0) {
-        scrollX += totalWidth
-        targetScrollX += totalWidth
-      }
+      // Seamless infinite scrolling with dynamic repositioning
+      // Update mesh positions dynamically for truly seamless scrolling
+      meshes.forEach((mesh) => {
+        let newX = mesh.userData.basePosition - scrollX
 
-      camera.position.x = scrollX
+        // If mesh is too far to the right, move it to the left
+        while (newX > halfWidth + spacing * 2) {
+          newX -= totalWidth
+        }
+
+        // If mesh is too far to the left, move it to the right
+        while (newX < -halfWidth - spacing * 2) {
+          newX += totalWidth
+        }
+
+        mesh.position.x = newX
+      })
+
+      camera.position.x = 0 // Keep camera at origin
 
       raycaster.setFromCamera(mouse, camera)
       const intersects = raycaster.intersectObjects(meshes)
@@ -226,13 +252,16 @@ export default function WebGLGallery() {
 
         material.uniforms.uTime.value = currentTime * 0.001
 
-        const distanceFromCamera = Math.abs(mesh.position.x - camera.position.x)
-        const parallaxFactor = Math.max(0.8, 1 - distanceFromCamera * 0.02)
+        // Calculate distance from camera (now at origin)
+        const distanceFromCamera = Math.abs(mesh.position.x)
+        const maxDistance = spacing * 3 // Visible range
+        const parallaxFactor = Math.max(0.7, 1 - distanceFromCamera * 0.015)
         mesh.scale.setScalar(parallaxFactor)
 
-        const opacity = Math.max(0, 1 - distanceFromCamera * 0.15)
-        mesh.material.opacity = opacity
-        mesh.material.transparent = true
+        // Smoother opacity transition with minimum visibility
+        const normalizedDistance = Math.min(distanceFromCamera / maxDistance, 1)
+        const opacity = Math.max(0.2, 1 - normalizedDistance * 0.8)
+        material.opacity = opacity
       })
 
       renderer.render(scene, camera)
