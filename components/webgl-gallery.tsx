@@ -86,18 +86,7 @@ export default function WebGLGallery() {
         void main() {
           vec4 texColor = texture2D(uTexture, vUv);
           
-          // Green glow effect on hover
-          vec3 glow = uGlowColor * uHover * 0.3;
-          
-          // Subtle chromatic aberration with green emphasis
-          float offset = 0.002 * uHover;
-          float r = texture2D(uTexture, vUv + vec2(offset, 0.0)).r;
-          float g = texture2D(uTexture, vUv).g;
-          float b = texture2D(uTexture, vUv - vec2(offset, 0.0)).b;
-          
-          vec3 color = vec3(r, g * 1.1, b) + glow;
-          
-          gl_FragColor = vec4(color, texColor.a);
+          gl_FragColor = texColor;
         }
       `,
       transparent: true,
@@ -246,7 +235,8 @@ export default function WebGLGallery() {
         const material = mesh.material as THREE.ShaderMaterial
         const isHovered = intersects.some((intersect) => intersect.object === mesh)
 
-        mesh.userData.hoverTarget = isHovered ? 1 : 0
+        // Always keep hover effect active (set to 1 instead of 0 when not hovered)
+        mesh.userData.hoverTarget = 1 // Changed from: isHovered ? 1 : 0
         const currentHover = material.uniforms.uHover.value
         material.uniforms.uHover.value += (mesh.userData.hoverTarget - currentHover) * 0.1
 
