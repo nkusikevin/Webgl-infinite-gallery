@@ -24,11 +24,12 @@ export default function WebGLGallery() {
 
     const renderer = new THREE.WebGLRenderer({
       canvas: canvasRef.current,
-      antialias: true,
-      alpha: true,
+      antialias: window.devicePixelRatio <= 1,
+      alpha: false,
+      powerPreference: "high-performance",
     })
     renderer.setSize(window.innerWidth, window.innerHeight)
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
 
     // Lighting
     const ambientLight = new THREE.AmbientLight(0x9fe870, 0.3)
@@ -41,15 +42,22 @@ export default function WebGLGallery() {
     // Gallery items
     const meshes: THREE.Mesh[] = []
     const textureLoader = new THREE.TextureLoader()
-    const spacing = 3.5
-    const imageHeight = 2.5
+    const baseSpacing = 0.6 // Gap between images
+
+    // Calculate cumulative positions based on actual image widths
+    const imagePositions: number[] = []
+    let currentPosition = 0
+    galleryItems.forEach((item, index) => {
+      imagePositions.push(currentPosition)
+      currentPosition += item.width + baseSpacing
+    })
 
     // Create more copies for seamless scrolling and ensure proper overlap
-    const copies = 5
-    const totalWidth = galleryItems.length * spacing
+    const copies = 3 // Reduced from 5 to 3 for better performance
+    const totalWidth = currentPosition
     const halfWidth = totalWidth / 2
 
-    // Custom shader material with green glow
+    // Custom shader material with green glow - optimized
     const shaderMaterial = new THREE.ShaderMaterial({
       uniforms: {
         uTexture: { value: null },
@@ -59,38 +67,31 @@ export default function WebGLGallery() {
       },
       vertexShader: `
         varying vec2 vUv;
-        varying vec3 vPosition;
         uniform float uTime;
         uniform float uHover;
         
         void main() {
           vUv = uv;
-          vPosition = position;
           
           vec3 pos = position;
-          // Subtle wave effect
-          pos.z += sin(position.x * 2.0 + uTime) * 0.1 * uHover;
-          pos.z += cos(position.y * 2.0 + uTime) * 0.1 * uHover;
+          // Simplified wave effect for better performance
+          pos.z += sin(position.x * 2.0 + uTime) * 0.08 * uHover;
           
           gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
         }
       `,
       fragmentShader: `
         uniform sampler2D uTexture;
-        uniform float uTime;
-        uniform float uHover;
-        uniform vec3 uGlowColor;
         varying vec2 vUv;
-        varying vec3 vPosition;
         
         void main() {
-          vec4 texColor = texture2D(uTexture, vUv);
-          
-          gl_FragColor = texColor;
+          gl_FragColor = texture2D(uTexture, vUv);
         }
       `,
       transparent: true,
       opacity: 1.0,
+      depthWrite: true,
+      depthTest: true,
     })
 
     let loadedTextures = 0
@@ -98,32 +99,53 @@ export default function WebGLGallery() {
 
     for (let copy = 0; copy < copies; copy++) {
       galleryItems.forEach((item, index) => {
-        const imageWidth = imageHeight * item.aspectRatio
+        const imageWidth = item.width
+        const imageHeight = item.height
         const geometry = new THREE.PlaneGeometry(imageWidth, imageHeight)
         const material = shaderMaterial.clone()
 
-        textureLoader.load(item.imageUrl, (texture) => {
-          material.uniforms.uTexture.value = texture
-          loadedTextures++
-          if (loadedTextures === totalTextures) {
-            setIsLoading(false)
+        textureLoader.load(
+          item.imageUrl,
+          (texture) => {
+            // Optimize texture settings
+            texture.generateMipmaps = true
+            texture.minFilter = THREE.LinearMipmapLinearFilter
+            texture.magFilter = THREE.LinearFilter
+            texture.anisotropy = renderer.capabilities.getMaxAnisotropy()
+            material.uniforms.uTexture.value = texture
+            loadedTextures++
+            if (loadedTextures === totalTextures) {
+              setIsLoading(false)
+            }
+          },
+          undefined,
+          (error) => {
+            console.error("Error loading texture:", item.imageUrl, error)
+            loadedTextures++
+            if (loadedTextures === totalTextures) {
+              setIsLoading(false)
+            }
           }
-        })
+        )
 
         const mesh = new THREE.Mesh(geometry, material)
         // Position copies to create seamless overlap
-        // Center the copies around 0, with the middle copy at index 2
-        const copyOffset = (copy - 2) * totalWidth
-        mesh.position.x = copyOffset + index * spacing
+        // Center the copies around 0, with the middle copy at index 1
+        const copyOffset = (copy - 1) * totalWidth
+        mesh.position.x = copyOffset + imagePositions[index]
         mesh.position.y = 0
         mesh.userData = {
           index,
           copyIndex: copy,
-          basePosition: copyOffset + index * spacing,
+          basePosition: copyOffset + imagePositions[index],
           hoverTarget: 0,
           imageUrl: item.imageUrl,
           title: item.title,
+          itemWidth: item.width,
         }
+
+        // Enable frustum culling for better performance
+        mesh.frustumCulled = true
 
         scene.add(mesh)
         meshes.push(mesh)
@@ -188,13 +210,15 @@ export default function WebGLGallery() {
     let lastTime = performance.now()
     let frames = 0
     let fpsTime = 0
+    let frameCount = 0
 
     const animate = () => {
       const currentTime = performance.now()
       const deltaTime = (currentTime - lastTime) / 1000
       lastTime = currentTime
+      frameCount++
 
-      // FPS counter
+      // FPS counter - update less frequently
       frames++
       fpsTime += deltaTime
       if (fpsTime >= 1) {
@@ -214,12 +238,12 @@ export default function WebGLGallery() {
         let newX = mesh.userData.basePosition - scrollX
 
         // If mesh is too far to the right, move it to the left
-        while (newX > halfWidth + spacing * 2) {
+        while (newX > halfWidth + 5) {
           newX -= totalWidth
         }
 
         // If mesh is too far to the left, move it to the right
-        while (newX < -halfWidth - spacing * 2) {
+        while (newX < -halfWidth - 5) {
           newX += totalWidth
         }
 
@@ -228,23 +252,33 @@ export default function WebGLGallery() {
 
       camera.position.x = 0 // Keep camera at origin
 
-      raycaster.setFromCamera(mouse, camera)
-      const intersects = raycaster.intersectObjects(meshes)
+      // Only perform raycasting every other frame for better performance
+      let intersects: THREE.Intersection[] = []
+      if (frameCount % 2 === 0) {
+        raycaster.setFromCamera(mouse, camera)
+        intersects = raycaster.intersectObjects(meshes)
+      }
 
       meshes.forEach((mesh) => {
         const material = mesh.material as THREE.ShaderMaterial
-        const isHovered = intersects.some((intersect) => intersect.object === mesh)
 
-        // Always keep hover effect active (set to 1 instead of 0 when not hovered)
-        mesh.userData.hoverTarget = 1 // Changed from: isHovered ? 1 : 0
+        // Only update hover state every other frame
+        if (frameCount % 2 === 0) {
+          const isHovered = intersects.some((intersect) => intersect.object === mesh)
+          mesh.userData.hoverTarget = 1 // Always keep hover effect active
+        }
+
         const currentHover = material.uniforms.uHover.value
         material.uniforms.uHover.value += (mesh.userData.hoverTarget - currentHover) * 0.1
 
-        material.uniforms.uTime.value = currentTime * 0.001
+        // Update time uniform less frequently
+        if (frameCount % 2 === 0) {
+          material.uniforms.uTime.value = currentTime * 0.001
+        }
 
         // Calculate distance from camera (now at origin)
         const distanceFromCamera = Math.abs(mesh.position.x)
-        const maxDistance = spacing * 3 // Visible range
+        const maxDistance = 12 // Visible range
         const parallaxFactor = Math.max(0.7, 1 - distanceFromCamera * 0.015)
         mesh.scale.setScalar(parallaxFactor)
 
