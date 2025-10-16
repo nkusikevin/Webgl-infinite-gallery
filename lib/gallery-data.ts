@@ -1,0 +1,133 @@
+export interface GalleryItem {
+  id: string
+  imageUrl: string
+  title: string
+  category: string
+  aspectRatio: number
+  width: number
+  height: number
+  color?: string
+}
+
+export const galleryItems: GalleryItem[] = [
+  {
+    id: "1",
+    imageUrl: "/lush-green-forest-with-morning-mist.jpg",
+    title: "Misty Forest",
+    category: "nature",
+    aspectRatio: 1.33,
+    width: 3.5,
+    height: 2.6,
+    color: "#2A4A2F",
+  },
+  {
+    id: "2",
+    imageUrl: "/abstract-green-botanical-pattern.jpg",
+    title: "Botanical Abstract",
+    category: "abstract",
+    aspectRatio: 1,
+    width: 2.8,
+    height: 2.8,
+    color: "#3E5F3E",
+  },
+  {
+    id: "3",
+    imageUrl: "/modern-green-architecture-with-plants.jpg",
+    title: "Green Architecture",
+    category: "architecture",
+    aspectRatio: 1.5,
+    width: 4.2,
+    height: 2.8,
+    color: "#1A3A1A",
+  },
+  {
+    id: "4",
+    imageUrl: "/tropical-leaves-close-up-with-dew.jpg",
+    title: "Tropical Dew",
+    category: "nature",
+    aspectRatio: 1.17,
+    width: 3.2,
+    height: 2.7,
+    color: "#2F4F2F",
+  },
+  {
+    id: "5",
+    imageUrl: "/geometric-green-shapes-abstract-art.jpg",
+    title: "Geometric Nature",
+    category: "abstract",
+    aspectRatio: 1.33,
+    width: 3.8,
+    height: 2.9,
+    color: "#4A6A4A",
+  },
+  {
+    id: "6",
+    imageUrl: "/sustainable-building-with-vertical-garden.jpg",
+    title: "Vertical Garden",
+    category: "architecture",
+    aspectRatio: 1,
+    width: 3.0,
+    height: 3.0,
+    color: "#2A4A2A",
+  },
+  {
+    id: "7",
+    imageUrl: "/fern-leaves-in-sunlight.jpg",
+    title: "Sunlit Ferns",
+    category: "nature",
+    aspectRatio: 1.5,
+    width: 4.5,
+    height: 3.0,
+    color: "#3A5A3A",
+  },
+  {
+    id: "8",
+    imageUrl: "/flowing-green-liquid-abstract.jpg",
+    title: "Liquid Green",
+    category: "abstract",
+    aspectRatio: 1.17,
+    width: 2.9,
+    height: 2.5,
+    color: "#1F3F1F",
+  },
+  {
+    id: "9",
+    imageUrl: "/eco-friendly-modern-home-with-greenery.jpg",
+    title: "Eco Home",
+    category: "architecture",
+    aspectRatio: 1.33,
+    width: 3.6,
+    height: 2.7,
+    color: "#2A4A2F",
+  },
+  {
+    id: "10",
+    imageUrl: "/moss-covered-rocks-in-stream.jpg",
+    title: "Mossy Stream",
+    category: "nature",
+    aspectRatio: 1,
+    width: 3.3,
+    height: 3.3,
+    color: "#3E5E3E",
+  },
+  {
+    id: "11",
+    imageUrl: "/green-gradient-waves-abstract.jpg",
+    title: "Wave Gradient",
+    category: "abstract",
+    aspectRatio: 1.5,
+    width: 4.0,
+    height: 2.7,
+    color: "#4A6A4A",
+  },
+  {
+    id: "12",
+    imageUrl: "/botanical-garden-greenhouse-interior.jpg",
+    title: "Greenhouse",
+    category: "architecture",
+    aspectRatio: 1.17,
+    width: 3.4,
+    height: 2.9,
+    color: "#2F4F2F",
+  },
+]
