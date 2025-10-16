@@ -4,6 +4,36 @@ export default function LiquidGlassFooter() {
   return (
     <footer className="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-40 w-full max-w-4xl px-4">
       <div className="relative w-full mx-auto overflow-hidden rounded-3xl bg-white/5 backdrop-blur-sm border border-white/10 shadow-2xl shadow-black/30">
+        {/* Imigongo pattern background */}
+        <div className="absolute inset-0 opacity-10">
+          <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <pattern id="imigongo-pattern" x="0" y="0" width="120" height="120" patternUnits="userSpaceOnUse">
+                {/* Traditional Imigongo geometric shapes */}
+                {/* Central diamond */}
+                <path d="M60 10 L80 30 L60 50 L40 30 Z" fill="white" stroke="white" strokeWidth="1.5" />
+                {/* Corner triangles */}
+                <path d="M0 0 L20 0 L0 20 Z" fill="white" stroke="white" strokeWidth="1" />
+                <path d="M100 0 L120 0 L120 20 Z" fill="white" stroke="white" strokeWidth="1" />
+                <path d="M0 100 L0 120 L20 120 Z" fill="white" stroke="white" strokeWidth="1" />
+                <path d="M100 120 L120 120 L120 100 Z" fill="white" stroke="white" strokeWidth="1" />
+                {/* Connecting curves - characteristic of Imigongo */}
+                <path d="M30 60 Q40 50, 50 60 T70 60" fill="none" stroke="white" strokeWidth="2" />
+                <path d="M60 30 Q50 40, 60 50 T60 70" fill="none" stroke="white" strokeWidth="2" />
+                {/* Decorative circles */}
+                <circle cx="30" cy="30" r="3" fill="white" />
+                <circle cx="90" cy="30" r="3" fill="white" />
+                <circle cx="30" cy="90" r="3" fill="white" />
+                <circle cx="90" cy="90" r="3" fill="white" />
+                {/* Additional geometric elements */}
+                <path d="M15 60 L25 60 L20 70 Z" fill="white" stroke="white" strokeWidth="1" />
+                <path d="M95 60 L105 60 L100 70 Z" fill="white" stroke="white" strokeWidth="1" />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#imigongo-pattern)" />
+          </svg>
+        </div>
+
         {/* Content grid */}
         <div className="relative px-10 py-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
